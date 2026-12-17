@@ -34,7 +34,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - ./config:/conf/stack:ro
+      - ./config.yaml:/conf/stack/config.yaml:ro
       - quay-data:/datastorage
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health/instance || exit 1"]
