@@ -91,6 +91,18 @@ variable "resource_prefix" {
   default     = "azure-quay-role-assigner"
 }
 
+variable "controller_service_account_namespace" {
+  description = "Kubernetes namespace used by the controller workload identity"
+  type        = string
+  default     = "azure-quay-role-assigner"
+}
+
+variable "controller_service_account_name" {
+  description = "Kubernetes service account used by the controller workload identity"
+  type        = string
+  default     = "azure-quay-role-assigner"
+}
+
 locals {
   github_repository_parts = split("/", var.github_repository)
   github_oidc_repository  = "${local.github_repository_parts[0]}@${var.github_owner_id}/${local.github_repository_parts[1]}@${var.github_repository_id}"
@@ -313,6 +325,31 @@ resource "azuread_app_role_assignment" "gha_group_member_read_all" {
   resource_object_id  = data.azuread_service_principal.microsoft_graph.object_id
 }
 
+resource "azuread_application" "controller" {
+  display_name     = "${var.resource_prefix}-controller"
+  sign_in_audience = "AzureADMyOrg"
+  owners           = [data.azuread_client_config.current.object_id]
+}
+
+resource "azuread_service_principal" "controller" {
+  client_id = azuread_application.controller.client_id
+  owners    = [data.azuread_client_config.current.object_id]
+}
+
+resource "azuread_app_role_assignment" "controller_group_member_read_all" {
+  app_role_id         = one([for r in data.azuread_service_principal.microsoft_graph.app_roles : r.id if r.value == "GroupMember.Read.All"])
+  principal_object_id = azuread_service_principal.controller.object_id
+  resource_object_id  = data.azuread_service_principal.microsoft_graph.object_id
+}
+
+resource "azuread_application_federated_identity_credential" "controller_kind" {
+  application_id = azuread_application.controller.id
+  display_name   = "kind-controller"
+  audiences      = ["api://AzureADTokenExchange"]
+  issuer         = local.oidc_issuer_url
+  subject        = "system:serviceaccount:${var.controller_service_account_namespace}:${var.controller_service_account_name}"
+}
+
 # --- Test Groups (static, persist across runs) ---
 #
 # The e2e suite creates Quay teams named after these Object IDs to exercise
@@ -343,6 +380,16 @@ output "github_actions_client_id" {
 output "github_actions_object_id" {
   description = "Object ID of the GHA service principal (for bootstrap script)"
   value       = azuread_service_principal.github_actions.object_id
+}
+
+output "controller_client_id" {
+  description = "Client ID for the Kubernetes controller workload identity"
+  value       = azuread_application.controller.client_id
+}
+
+output "controller_service_principal_id" {
+  description = "Object ID of the controller service principal"
+  value       = azuread_service_principal.controller.object_id
 }
 
 output "tenant_id" {
