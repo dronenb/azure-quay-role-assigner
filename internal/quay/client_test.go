@@ -35,7 +35,7 @@ func TestListOrganizations(t *testing.T) {
 
 func TestListTeams(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/organization/my-org/teams", r.URL.Path)
+		assert.Equal(t, "/organization/my-org", r.URL.Path)
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"teams": map[string]any{

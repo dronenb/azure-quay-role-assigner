@@ -78,3 +78,51 @@ tasks:
     dir: tofu
     cmds:
       - tofu destroy {{.CLI_ARGS}}
+
+  e2e:cluster-up:
+    desc: Create a kind cluster with the public service-account OIDC issuer.
+    vars:
+      KIND_CLUSTER_NAME: '{{.KIND_CLUSTER_NAME | default "e2e"}}'
+      OIDC_ISSUER_URL: '{{.OIDC_ISSUER_URL}}'
+      KEY_VAULT_NAME: '{{.KEY_VAULT_NAME | default "quayroleassecrets"}}'
+    preconditions:
+      - sh: command -v kind >/dev/null
+      - sh: test -n "{{.OIDC_ISSUER_URL}}"
+    cmds:
+      - |
+        set -euo pipefail
+        mkdir -p .e2e
+        az rest --method get \
+          --url "https://{{.KEY_VAULT_NAME}}.vault.azure.net/secrets/sa-signing-key?api-version=7.4" \
+          --query value -o tsv > .e2e/sa-signing.key
+        chmod 600 .e2e/sa-signing.key
+        key_path="$(pwd)/.e2e/sa-signing.key"
+        cat > .e2e/kind-config.yaml <<EOF
+        kind: Cluster
+        apiVersion: kind.x-k8s.io/v1alpha4
+        nodes:
+        - role: control-plane
+          extraMounts:
+          - hostPath: ${key_path}
+            containerPath: /etc/kubernetes/pki/sa-stable.key
+            readOnly: true
+          kubeadmConfigPatches:
+          - |
+            kind: ClusterConfiguration
+            apiServer:
+              extraArgs:
+                service-account-signing-key-file: /etc/kubernetes/pki/sa-stable.key
+                service-account-key-file: /etc/kubernetes/pki/sa-stable.key
+                service-account-issuer: {{.OIDC_ISSUER_URL}}
+            controllerManager:
+              extraArgs:
+                service-account-private-key-file: /etc/kubernetes/pki/sa-stable.key
+        EOF
+        kind create cluster --name "{{.KIND_CLUSTER_NAME}}" --config .e2e/kind-config.yaml
+
+  e2e:cluster-down:
+    desc: Delete the kind e2e cluster.
+    vars:
+      KIND_CLUSTER_NAME: '{{.KIND_CLUSTER_NAME | default "e2e"}}'
+    cmds:
+      - kind delete cluster --name "{{.KIND_CLUSTER_NAME}}"

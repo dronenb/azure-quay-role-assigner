@@ -1,0 +1,36 @@
+AUTHENTICATION_TYPE: Database
+DB_URI: postgresql://quay:quay@db/quay
+DATABASE_SECRET_KEY: "azure-quay-role-assigner-e2e-database-secret"
+SECRET_KEY: "azure-quay-role-assigner-e2e-secret"
+BUILDLOGS_REDIS:
+  host: redis
+  port: 6379
+USER_EVENTS_REDIS:
+  host: redis
+  port: 6379
+DISTRIBUTED_STORAGE_CONFIG:
+  default:
+    - LocalStorage
+    - storage_path: /datastorage/registry
+DISTRIBUTED_STORAGE_PREFERENCE:
+  - default
+SERVER_HOSTNAME: localhost:8080
+SETUP_COMPLETE: true
+SUPER_USERS:
+  - admin
+GLOBAL_READONLY_SUPER_USERS:
+  - admin
+FEATURE_USER_CREATION: true
+FEATURE_DIRECT_LOGIN: true
+FEATURE_APP_SPECIFIC_TOKENS: true
+BROWSER_API_CALLS_XHR_ONLY: false
+FEATURE_ANONYMOUS_ACCESS: true
+FEATURE_SUPER_USERS: true
+FEATURE_SUPERUSERS_FULL_ACCESS: true
+FEATURE_ROBOT_API_TOKENS: true
+FEATURE_ROBOT_API_TOKEN_EXCHANGE: true
+GLOBAL_READONLY_SUPER_USERS:
+  - e2e-org+controller
+PREFERRED_URL_SCHEME: http
+REGISTRY_TITLE: Quay E2E
+REGISTRY_TITLE_SHORT: Quay E2E

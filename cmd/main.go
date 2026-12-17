@@ -37,7 +37,12 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	quayClient := quay.NewClient(cfg.quayAPIURL, cfg.quayAPIToken)
+	var quayClient *quay.Client
+	if cfg.quayFederatedResource != "" {
+		quayClient = quay.NewFederatedClient(cfg.quayAPIURL, cfg.quayFederatedResource, cfg.quayFederatedTokenFile)
+	} else {
+		quayClient = quay.NewClient(cfg.quayAPIURL, cfg.quayAPIToken)
+	}
 
 	azureClient, err := azureclient.NewClient(ctx, cfg.servicePrincipals, cfg.appRoleID)
 	if err != nil {
@@ -55,26 +60,33 @@ func main() {
 }
 
 type config struct {
-	quayAPIURL        string
-	quayAPIToken      string
-	servicePrincipals []string
-	appRoleID         string
-	pollInterval      time.Duration
+	quayAPIURL             string
+	quayAPIToken           string
+	quayFederatedResource  string
+	quayFederatedTokenFile string
+	servicePrincipals      []string
+	appRoleID              string
+	pollInterval           time.Duration
 }
 
 func loadConfig() (config, error) {
 	cfg := config{
-		quayAPIURL:   os.Getenv("QUAY_API_URL"),
-		quayAPIToken: os.Getenv("QUAY_API_TOKEN"),
-		appRoleID:    os.Getenv("AZURE_APP_ROLE_ID"),
-		pollInterval: defaultPollInterval,
+		quayAPIURL:             os.Getenv("QUAY_API_URL"),
+		quayAPIToken:           os.Getenv("QUAY_API_TOKEN"),
+		quayFederatedResource:  os.Getenv("QUAY_FEDERATED_RESOURCE"),
+		quayFederatedTokenFile: os.Getenv("AZURE_FEDERATED_TOKEN_FILE"),
+		appRoleID:              os.Getenv("AZURE_APP_ROLE_ID"),
+		pollInterval:           defaultPollInterval,
 	}
 
 	if cfg.quayAPIURL == "" {
 		return cfg, errRequiredEnv("QUAY_API_URL")
 	}
-	if cfg.quayAPIToken == "" {
-		return cfg, errRequiredEnv("QUAY_API_TOKEN")
+	if cfg.quayAPIToken == "" && cfg.quayFederatedResource == "" {
+		return cfg, errRequiredEnv("QUAY_API_TOKEN or QUAY_FEDERATED_RESOURCE")
+	}
+	if cfg.quayFederatedResource != "" && cfg.quayFederatedTokenFile == "" {
+		return cfg, errRequiredEnv("AZURE_FEDERATED_TOKEN_FILE")
 	}
 	if cfg.appRoleID == "" {
 		return cfg, errRequiredEnv("AZURE_APP_ROLE_ID")

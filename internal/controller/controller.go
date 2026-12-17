@@ -64,23 +64,33 @@ func (c *Controller) Run(ctx context.Context) {
 	}
 }
 
-func (c *Controller) reconcileOnce(ctx context.Context) {
+// ReconcileOnce runs one full reconciliation pass. It is exported so
+// integration tests and embedders can trigger deterministic passes without
+// waiting for the polling ticker.
+func (c *Controller) ReconcileOnce(ctx context.Context) error {
 	c.status.Heartbeat()
 	start := time.Now()
 
 	err := c.reconcile(ctx)
 	metrics.ReconcileDurationSeconds.Observe(time.Since(start).Seconds())
-
 	if err != nil {
-		c.logger.Error("reconcile failed", "error", err)
 		metrics.ReconcileTotal.WithLabelValues("error").Inc()
 		c.status.RecordResult(false)
-		return
+		return err
 	}
 
 	metrics.ReconcileTotal.WithLabelValues("success").Inc()
 	metrics.LastSuccessfulReconcileTimestampSeconds.SetToCurrentTime()
 	c.status.RecordResult(true)
+	return nil
+}
+
+func (c *Controller) reconcileOnce(ctx context.Context) {
+	err := c.ReconcileOnce(ctx)
+	if err != nil {
+		c.logger.Error("reconcile failed", "error", err)
+		return
+	}
 }
 
 // reconcile performs a single full pass: discover desired groups from Quay,
@@ -145,8 +155,7 @@ func (c *Controller) desiredGroups(ctx context.Context) (map[string]struct{}, er
 		teams, err := c.quay.ListTeams(ctx, org.Name)
 		if err != nil {
 			metrics.QuayRequestsTotal.WithLabelValues("list_teams", "error").Inc()
-			c.logger.Error("failed to list teams", "organization", org.Name, "error", err)
-			continue
+			return nil, err
 		}
 		metrics.QuayRequestsTotal.WithLabelValues("list_teams", "success").Inc()
 
@@ -156,8 +165,7 @@ func (c *Controller) desiredGroups(ctx context.Context) (map[string]struct{}, er
 			}
 			exists, err := c.azure.GroupExists(ctx, team.Name)
 			if err != nil {
-				c.logger.Error("failed to confirm group exists", "group", team.Name, "error", err)
-				continue
+				return nil, err
 			}
 			if !exists {
 				c.logger.Warn("quay team name looks like a group ID but no such Entra group exists", "group", team.Name, "organization", org.Name)

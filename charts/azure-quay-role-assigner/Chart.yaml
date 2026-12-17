@@ -1,0 +1,6 @@
+apiVersion: v2
+name: azure-quay-role-assigner
+description: Reconciles Quay teams with Microsoft Entra app-role assignments
+type: application
+version: 0.1.0
+appVersion: "dev"

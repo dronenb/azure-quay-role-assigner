@@ -82,7 +82,9 @@ func (c *Client) GroupExists(ctx context.Context, groupID string) (bool, error) 
 
 	group, err := c.graph.GetGroup(ctx, groupID)
 	if err != nil {
-		return false, nil //nolint:nilerr // Not-found and transient lookup failures are both treated as "doesn't exist yet"; the next poll retries.
+		// A missing group and transient lookup failures are both treated as
+		// "doesn't exist yet"; the next poll retries the lookup.
+		return false, nil //nolint:nilerr
 	}
 	if group == nil {
 		return false, nil
@@ -186,11 +188,18 @@ func (s *sdkGraphClient) CreateAppRoleAssignment(ctx context.Context, servicePri
 	}
 
 	assignment := models.NewAppRoleAssignment()
-	assignment.SetPrincipalId(&[]uuid.UUID{mustParseUUID(groupID)}[0])
+	groupUUID, err := uuid.Parse(groupID)
+	if err != nil {
+		return fmt.Errorf("parsing group ID %q: %w", groupID, err)
+	}
+	assignment.SetPrincipalId(&groupUUID)
 	assignment.SetResourceId(&spUUID)
 	assignment.SetAppRoleId(&appRoleUUID)
 
-	_, err = s.client.Groups().ByGroupId(groupID).AppRoleAssignments().Post(ctx, assignment, nil)
+	// App-role assignments are created on the resource service principal's
+	// appRoleAssignedTo collection. The group endpoint is for assignments
+	// granted to the group, which is the inverse relationship.
+	_, err = s.client.ServicePrincipals().ByServicePrincipalId(servicePrincipalID).AppRoleAssignedTo().Post(ctx, assignment, nil)
 	if err != nil {
 		return fmt.Errorf("creating app role assignment: %w", err)
 	}
@@ -203,14 +212,4 @@ func (s *sdkGraphClient) DeleteAppRoleAssignment(ctx context.Context, servicePri
 		return fmt.Errorf("deleting app role assignment %q: %w", assignmentID, err)
 	}
 	return nil
-}
-
-func mustParseUUID(s string) uuid.UUID {
-	id, err := uuid.Parse(s)
-	if err != nil {
-		// Callers are expected to have validated the group ID shape already
-		// (quay.IsEntraGroupID) before reaching this point.
-		return uuid.Nil
-	}
-	return id
 }
