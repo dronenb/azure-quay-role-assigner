@@ -342,6 +342,12 @@ resource "azuread_app_role_assignment" "controller_group_member_read_all" {
   resource_object_id  = data.azuread_service_principal.microsoft_graph.object_id
 }
 
+resource "azuread_app_role_assignment" "controller_app_rw_ownedby" {
+  app_role_id         = one([for r in data.azuread_service_principal.microsoft_graph.app_roles : r.id if r.value == "Application.ReadWrite.OwnedBy"])
+  principal_object_id = azuread_service_principal.controller.object_id
+  resource_object_id  = data.azuread_service_principal.microsoft_graph.object_id
+}
+
 resource "azuread_application_federated_identity_credential" "controller_kind" {
   application_id = azuread_application.controller.id
   display_name   = "kind-controller"
