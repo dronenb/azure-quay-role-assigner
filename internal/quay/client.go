@@ -27,7 +27,7 @@ type organizationsResponse struct {
 	Organizations []Organization `json:"organizations"`
 }
 
-type teamsResponse struct {
+type organizationResponse struct {
 	Teams map[string]Team `json:"teams"`
 }
 
@@ -87,8 +87,10 @@ func (c *Client) ListOrganizations(ctx context.Context) ([]Organization, error) 
 
 // ListTeams returns every team in the given organization.
 func (c *Client) ListTeams(ctx context.Context, orgName string) ([]Team, error) {
-	var out teamsResponse
-	path := fmt.Sprintf("/organization/%s/teams", orgName)
+	var out organizationResponse
+	// Quay returns the organization's teams as a map in the organization
+	// resource. There is no /organization/{org}/teams endpoint in API v1.
+	path := fmt.Sprintf("/organization/%s", orgName)
 	if err := c.get(ctx, path, &out); err != nil {
 		return nil, fmt.Errorf("listing teams for org %q: %w", orgName, err)
 	}

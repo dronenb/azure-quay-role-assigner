@@ -13,7 +13,7 @@ Quay represents access at the team level: an organization's team either has memb
 The reconciliation loop, on a polling interval (Quay has no push/webhook mechanism for this, and no GraphQL API — only a documented REST API, see `endpoints/api/` in [quay/quay](https://github.com/quay/quay)):
 
 1. **List organizations**: `GET /api/v1/superuser/organizations`, using a Quay token with global read-only superuser access, to discover every organization on the instance
-2. **List teams per organization**: `GET /api/v1/organization/{orgname}/teams`
+2. **List teams per organization**: `GET /api/v1/organization/{orgname}` and read its `teams` map
 3. **Filter to valid group references**: keep only team names that are UUID-shaped (regex match), and optionally confirm each is a real, existing Microsoft Entra ID group via a Graph API lookup. Non-UUID team names are ignored.
 4. **Assign to Service Principals**: for each validated group Object ID, create an app role assignment between that group and the configured Entra service principal(s)
 5. **Remove stale assignments**: app role assignments that no longer correspond to any current Quay team are removed, so a deleted or renamed Quay team stops being reflected in the Entra group claim
