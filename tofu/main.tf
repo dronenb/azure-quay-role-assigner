@@ -43,6 +43,18 @@ variable "github_repository" {
   default     = "dronenb/azure-quay-role-assigner"
 }
 
+variable "github_owner_id" {
+  description = "Immutable numeric GitHub owner ID used by GitHub OIDC subject claims"
+  type        = string
+  default     = "13852784"
+}
+
+variable "github_repository_id" {
+  description = "Immutable numeric GitHub repository ID used by GitHub OIDC subject claims"
+  type        = string
+  default     = "1500936716"
+}
+
 variable "subscription_id" {
   description = "Azure subscription ID (set to the new subscription after first apply)"
   type        = string
@@ -63,6 +75,11 @@ variable "resource_prefix" {
   description = "Prefix for resource names"
   type        = string
   default     = "azure-quay-role-assigner"
+}
+
+locals {
+  github_repository_parts = split("/", var.github_repository)
+  github_oidc_repository  = "${local.github_repository_parts[0]}@${var.github_owner_id}/${local.github_repository_parts[1]}@${var.github_repository_id}"
 }
 
 # --- Subscription ---
@@ -133,7 +150,7 @@ resource "azuread_application_federated_identity_credential" "github_pr" {
   display_name   = "github-pr"
   audiences      = ["api://AzureADTokenExchange"]
   issuer         = "https://token.actions.githubusercontent.com"
-  subject        = "repo:${var.github_repository}:pull_request"
+  subject        = "repo:${local.github_oidc_repository}:pull_request"
 }
 
 # Federated credential for the main branch (releases)
@@ -142,7 +159,7 @@ resource "azuread_application_federated_identity_credential" "github_main" {
   display_name   = "github-main"
   audiences      = ["api://AzureADTokenExchange"]
   issuer         = "https://token.actions.githubusercontent.com"
-  subject        = "repo:${var.github_repository}:ref:refs/heads/main"
+  subject        = "repo:${local.github_oidc_repository}:ref:refs/heads/main"
 }
 
 # GHA SP: Graph Application.ReadWrite.OwnedBy. The e2e suite creates and owns

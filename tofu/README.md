@@ -60,6 +60,11 @@ script after apply, not by Terraform itself.
   apply).
 - `github_repository` (optional, default `dronenb/azure-quay-role-assigner`):
   GitHub repo for federated credentials and `gh variable set`.
+- `github_owner_id` (optional, default `13852784`) and
+  `github_repository_id` (optional, default `1500936716`): immutable numeric
+  GitHub IDs used in OIDC subjects. GitHub repositories created after July 15,
+  2026 use these immutable subject claims; obtain the values with
+  `gh api repos/OWNER/REPO --jq '{ownerId: .owner.id, repositoryId: .id}'`.
 - `location` (optional, default `eastus`): Azure region.
 - `resource_prefix` (optional, default `azure-quay-role-assigner`): prefix
   for all resource display names.
