@@ -20,6 +20,8 @@ terraform {
     container_name       = "tfstate"
     key                  = "tofu.tfstate"
     use_oidc             = false
+    # State access uses Azure AD RBAC; shared-key auth is disabled below.
+    use_azuread_auth = true
   }
 }
 
@@ -87,9 +89,20 @@ resource "azurerm_storage_account" "tfstate" {
   account_replication_type = "LRS"
   min_tls_version          = "TLS1_2"
 
+  # Require Azure AD RBAC instead of broad bearer storage-account keys.
+  shared_access_key_enabled = false
+
   lifecycle {
     prevent_destroy = true
   }
+}
+
+# The identity applying this configuration needs explicit data-plane access
+# because management-plane roles do not grant blob read/write permissions.
+resource "azurerm_role_assignment" "tfstate_current_user_blob_data_contributor" {
+  scope                = azurerm_storage_account.tfstate.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = data.azurerm_client_config.current.object_id
 }
 
 resource "azurerm_storage_container" "tfstate" {
