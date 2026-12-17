@@ -52,3 +52,29 @@ tasks:
     deps: [fmt, vet]
     cmds:
       - go run ./cmd
+
+  # --- OpenTofu (static CI infrastructure) ---
+
+  tofu:init:
+    desc: Initialize the tofu/ directory.
+    dir: tofu
+    cmds:
+      - tofu init
+
+  tofu:plan:
+    desc: Plan changes to the static CI infrastructure.
+    dir: tofu
+    cmds:
+      - tofu plan {{.CLI_ARGS}}
+
+  tofu:apply:
+    desc: Apply changes to the static CI infrastructure.
+    dir: tofu
+    cmds:
+      - tofu apply {{.CLI_ARGS}}
+
+  tofu:destroy:
+    desc: Destroy the static CI infrastructure.
+    dir: tofu
+    cmds:
+      - tofu destroy {{.CLI_ARGS}}
