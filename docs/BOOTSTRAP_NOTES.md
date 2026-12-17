@@ -163,3 +163,37 @@ TEST_GROUP_SECONDARY_ID  a9057141-ad59-4c9e-9ba8-9e579a8dd4ef
 - Still outstanding before e2e can run end-to-end: the Quay container
   bootstrap, the Go e2e suite, and wiring an `e2e` job into
   `.github/workflows/tests.yml`.
+
+## Tfstate hardening follow-up
+
+After verifying that the state account was private but still had
+`sharedKeyAccess: true`, we chose Azure AD RBAC only without IP allowlisting.
+
+1. Granted the current user (`3fac9e2f-0384-4981-b7e4-257fc3f18b07`) the
+   `Storage Blob Data Contributor` role on the storage account. This was done
+   before disabling key auth to avoid locking out the local OpenTofu client.
+2. Updated `tofu/main.tf` to set:
+   - `shared_access_key_enabled = false`
+   - backend `use_azuread_auth = true`
+   - an explicit `azurerm_role_assignment` for the applying identity
+3. Ran `tofu init -reconfigure`; the first attempt returned a 403 while RBAC
+   propagated, and the second attempt succeeded.
+4. Imported the manually-created role assignment into OpenTofu state.
+5. Planned and applied. The apply changed only the storage account's shared
+   key setting. A subsequent `tofu plan` reported **No changes**.
+
+Verified account state after apply:
+
+```json
+{
+  "allowBlobPublicAccess": false,
+  "minimumTlsVersion": "TLS1_2",
+  "publicNetworkAccess": "Enabled",
+  "sharedKeyAccess": false
+}
+```
+
+Public network access remains enabled intentionally; authentication is now
+Azure AD RBAC only, with no IP allowlist. The equivalent hardening request was
+filed against the sibling repository as
+https://github.com/dronenb/azure-k8s-role-assigner/issues/142.

@@ -20,6 +20,10 @@ terraform {
     container_name       = "tfstate"
     key                  = "tofu.tfstate"
     use_oidc             = false
+    # Shared key auth is disabled on this storage account (see
+    # azurerm_storage_account.tfstate); state access goes through Azure AD
+    # RBAC (Storage Blob Data Contributor) instead.
+    use_azuread_auth = true
   }
 }
 
@@ -87,9 +91,25 @@ resource "azurerm_storage_account" "tfstate" {
   account_replication_type = "LRS"
   min_tls_version          = "TLS1_2"
 
+  # Azure AD RBAC only: storage account key auth is a bearer credential with
+  # no per-identity scoping or audit trail beyond "the key was used". Forcing
+  # Azure AD auth means state access is tied to a real identity and can be
+  # granted/revoked per-principal via Storage Blob Data Contributor.
+  shared_access_key_enabled = false
+
   lifecycle {
     prevent_destroy = true
   }
+}
+
+# Whoever applies this configuration needs data-plane access to read/write
+# state now that the storage account key is disabled. Management-plane roles
+# (Owner/Contributor) do not grant this; it requires an explicit RBAC data
+# role on the storage account.
+resource "azurerm_role_assignment" "tfstate_current_user_blob_data_contributor" {
+  scope                = azurerm_storage_account.tfstate.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = data.azurerm_client_config.current.object_id
 }
 
 resource "azurerm_storage_container" "tfstate" {
