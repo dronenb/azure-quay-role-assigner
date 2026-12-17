@@ -1,0 +1,54 @@
+version: "3"
+
+tasks:
+  default:
+    cmds:
+      - task: build
+
+  fmt:
+    desc: Run go fmt against code.
+    sources:
+      - ./**/*.go
+      - go.mod
+      - go.sum
+    cmds:
+      - go fmt ./...
+
+  vet:
+    desc: Run go vet against code.
+    sources:
+      - ./**/*.go
+      - go.mod
+      - go.sum
+    cmds:
+      - go vet ./...
+
+  test:
+    desc: Run tests.
+    deps: [fmt, vet]
+    sources:
+      - ./**/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - cover.out
+    cmds:
+      - go test ./... -coverprofile cover.out
+
+  build:
+    desc: Build the controller binary.
+    deps: [fmt, vet]
+    sources:
+      - ./**/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - bin/azure-quay-role-assigner
+    cmds:
+      - go build -o bin/azure-quay-role-assigner ./cmd
+
+  run:
+    desc: Run the controller from your host.
+    deps: [fmt, vet]
+    cmds:
+      - go run ./cmd
