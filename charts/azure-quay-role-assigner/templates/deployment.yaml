@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azure-quay-role-assigner
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: azure-quay-role-assigner
+  template:
+    metadata:
+      labels:
+        app: azure-quay-role-assigner
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      containers:
+        - name: controller
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: QUAY_API_URL
+              value: {{ .Values.quay.apiURL | quote }}
+            - name: QUAY_FEDERATED_RESOURCE
+              value: {{ .Values.quay.federatedResource | quote }}
+            - name: QUAY_API_TOKEN
+              value: {{ .Values.quay.apiToken | quote }}
+            - name: AZURE_CLIENT_ID
+              value: {{ .Values.azure.clientId | quote }}
+            - name: AZURE_TENANT_ID
+              value: {{ .Values.azure.tenantId | quote }}
+            - name: AZURE_SERVICE_PRINCIPALS
+              value: {{ .Values.azure.servicePrincipals | quote }}
+            - name: AZURE_APP_ROLE_ID
+              value: {{ .Values.azure.appRoleId | quote }}
+            - name: AZURE_FEDERATED_TOKEN_FILE
+              value: /var/run/secrets/tokens/workload-identity
+            - name: QUAY_POLL_INTERVAL
+              value: {{ .Values.pollInterval | quote }}
+          volumeMounts:
+            - name: workload-identity
+              mountPath: /var/run/secrets/tokens
+              readOnly: true
+      volumes:
+        - name: workload-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: workload-identity
+                  expirationSeconds: 3600
+                  audience: api://AzureADTokenExchange

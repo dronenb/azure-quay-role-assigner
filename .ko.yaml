@@ -1,0 +1,5 @@
+defaultBaseImage: cgr.dev/chainguard/static:latest
+builds:
+  - id: azure-quay-role-assigner
+    dir: .
+    main: ./cmd

@@ -1,0 +1,21 @@
+image:
+  repository: e2e.local/azure-quay-role-assigner
+  tag: e2e
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  name: azure-quay-role-assigner
+  annotations: {}
+
+azure:
+  clientId: ""
+  tenantId: ""
+  servicePrincipals: ""
+  appRoleId: ""
+
+quay:
+  apiURL: ""
+  federatedResource: ""
+  apiToken: ""
+
+pollInterval: 10m
