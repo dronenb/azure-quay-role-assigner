@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
     environment:
       POSTGRES_USER: quay
       POSTGRES_PASSWORD: quay
@@ -15,7 +15,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7
+    image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
     command: ["redis-server", "--save", ""]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -24,7 +24,7 @@ services:
       retries: 20
 
   quay:
-    image: quay.io/projectquay/quay:latest
+    image: quay.io/projectquay/quay:latest@sha256:ab121a815bfe97d5d28f4ad7eaefd62fa52dcd271ca0fd70163d599e1bbb2236
     privileged: true
     ports:
       - "8080:8080"
